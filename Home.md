@@ -1,5 +1,3 @@
-# DICE deployment service
-
 ## Introduction
 
 The DICE deployment service is a web service and a set of tools, which provide
@@ -19,7 +17,6 @@ orchestrator, and an instance of the DICE deployment service. From that point
 on, the use of the Cloudify is transparent, because the DICE deployment service
 takes care of the required interfacing with the orchestrator.
 
-
 Employing such a strong back-end for the DICE deployment service, the users can
 use any blueprint compatible with the Cloudify's variant of the TOSCA blueprints
 to preform the deployments. Additionally, DICE provides a
@@ -30,13 +27,13 @@ applications.
 The following figure illustrates all the components, which comprise the DICE
 deployment tools:
 
+![https://github.com/dice-project/DICE-Deployment-Service/raw/master/doc/images/DeploymentTools2016.png]
+
 The DICE deployment service provides a RESTful interface and a simple Web GUI
 for managing deployments. It requires a running [Cloudify](http://getcloudify.org/)
 manager as a back-end to perform the actual orchestration work.
 
 The work is a part of the [DICE](http://www.dice-h2020.eu/)
-project results. In February 2016, we had the tools' initial release. We
-accompanied it with the
-[D5.1 DICE delivery tools - initial version](http://wp.doc.ic.ac.uk/dice-h2020/wp-content/uploads/sites/75/2016/02/D5.1_DICE-delivery-tools-Initial-version.pdf)
-project deliverable, which provides the motivation for the tools and further
-details.
+project results. 
+
+![https://github.com/dice-project/DICE-Deployment-Service/raw/master/doc/images/EUFlag.png]
