@@ -27,7 +27,7 @@ applications.
 The following figure illustrates all the components, which comprise the DICE
 deployment tools:
 
-![https://github.com/dice-project/DICE-Deployment-Service/raw/master/doc/images/DeploymentTools2016.png]
+![DICE Deployment Tools architecture](https://github.com/dice-project/DICE-Deployment-Service/raw/master/doc/images/DeploymentTools2016.png)
 
 The DICE deployment service provides a RESTful interface and a simple Web GUI
 for managing deployments. It requires a running [Cloudify](http://getcloudify.org/)
@@ -36,4 +36,4 @@ manager as a back-end to perform the actual orchestration work.
 The work is a part of the [DICE](http://www.dice-h2020.eu/)
 project results. 
 
-![https://github.com/dice-project/DICE-Deployment-Service/raw/master/doc/images/EUFlag.png]
+![European Union](https://github.com/dice-project/DICE-Deployment-Service/raw/master/doc/images/EUFlag.png)
