@@ -1,59 +1,47 @@
-This document describes the steps that an administrator needs to carry out to
-set up and maintain the DICE deployment service. The goal of this activity is
-to:
 
-* [bootstrap Cloudify Manager](#cloudify-management-installation),
-* [deploy the DICE deployment service](#dice-deployment-service-installation),
-* [provide configuration to DICE deployment service](#dice-deployment-service-configuration)
+Table of Contents:
 
-## Requirements
+1. [Prerequisites][Prerequisites-wiki]
+2. [Bootstrapping Cloudify Manager](#cloudify-manager-installation)
+3. [Deploying the DICE deployment service](#dice-deployment-service-installation)
+4. [DICE deployment service configuration](#dice-deployment-service-configuration)
+  1. [OpenStack inputs](#OpenStack-inputs)
+  2. [FCO inputs](#FCO-inputs)
+5. [Container management](#Container-management)
+6. [Testing installation](#Testing-installation)
 
-* Orchestrator: Cloudify 3.4.0
-* Supported platforms:
-  * OpenStack Kilo (see [compatibility](http://docs.getcloudify.org/3.3.1/plugins/openstack/#compatibility)
-    for Cloudify 3.3.1)
-  * Flexiant cloud Orchestrator
-* CentOS 7 cloud image for Cloudify
-* Ubuntu 14.04 cloud image for DICE deployment service
-
-## Cloudify Management installation
+## Cloudify Manager installation
 
 The DICE deployment service relies on an instance of a Cloudify
 Manager running in the network. Here are our notes and instructions on
 bootstrapping the Cloudify Manager:
 
-* [OpenStack](https://github.com/dice-project/DICE-Deployment-Service/blob/master/doc/Cloudify-3.3.1-OpenStack.md)
+* [OpenStack](https://github.com/dice-project/DICE-Deployment-Service/blob/master/doc/Cloudify-3.4.0-OpenStack.md)
 
 ## DICE Deployment service installation
 
-Cloudify is the back-end of our deployment service with the main purpose of
-making deployment of new services as simple as possible. Therefore, the first
-service to be deployed with Cloudify should be the DICE deployment service.
-
-As an alternative method of DICE deployment service intstallation, we provide
-a Vagant script. However, this method is only usable for experimentaiton and
-development of the service, and it still needs a running Cloudify Manager.
+Once Cloudify is installed in our network, we can use it to bootstrap the DICE
+deployment service.
 
 ### Getting the DICE Deployment service
 
-Regardless of the method, first download the DICE deployment tools using git or
-a package download. With git, run the following steps:
+First download the DICE deployment tools using git or a package download. With
+git, run the following steps:
 
 ```bash
 $ mkdir -p ~/dice ; cd ~/dice
 $ git clone https://github.com/dice-project/DICE-Deployment-Service.git
 $ cd DICE-Deployment-Service
-$ git checkout -b v0.2.2 tags/0.2.2
 ```
 
 Or, to obtain the bundle, use the following steps:
 
 ```bash
 $ mkdir -p ~/dice ; cd ~/dice
-$ wget https://github.com/dice-project/DICE-Deployment-Service/archive/0.2.2.tar.gz
-$ tar xzfv 0.2.2.tar.gz
+$ wget https://github.com/dice-project/DICE-Deployment-Service/archive/master.tar.gz
+$ tar xzfv master.tar.gz
 # This step is only to unify the result with the one from the git download
-$ mv DICE-Deployment-Service-0.2.2 DICE-Deployment-Service
+$ mv DICE-Deployment-Service-master DICE-Deployment-Service
 $ cd DICE-Deployment-Service
 ```
 
@@ -130,7 +118,7 @@ Now the RESTful interface is running and the Web interface is available. You can
 visit the assigned address (in the above case visit `http://10.10.20.35:8000`)
 with your browser. You will be greeted with a prompt for providing credentials:
 
-![DICE deployment service GUI login prompt](https://github.com/dice-project/DICE-Deployment-Service/blob/master/doc/images/DICEDeploymentServiceGUILogin.png)
+![DICE deployment service GUI login prompt](https://github.com/dice-project/DICE-Deployment-Service/raw/master/doc/images/DICEDeploymentServiceGUILogin.png)
 
 To log in, use the credentials set earlier in the inputs
 file, i.e., the values of the `superuser_username` and `superuser_password`).
@@ -162,54 +150,10 @@ By default, this script will remove the deployment and blueprint named
 ```bash
 $ ./dw.sh staging_deployment
 ```
-
-
-### Vagrant installation
-
-The goal of the Vagrant installation is currently to set up a working
-development deployment as quickly as possible. It sets up
-a Django project with some javascript libraries for web GUI.
-The service internally uses  Celery that enables the application to run
-time-consuming tasks asynchronously i.e., after it has already responded with
-HTTP response.
-
-To get started, make sure VirtualBox is installed and then execute:
-```bash
-$ vagrant up --provider virtualbox
-``` 
-
-This creates a new VM is created with everything installed, but the application 
-is neither configured nor running yet.
-
-Next, we connect to the VM and configure the endpoint of the Cloudify Manager.
-
-```bash
-vagrant ssh
-cd dice_deploy_django
-nano dice_deploy/local_settings.py
-```
-
-Assuming that the Cloudify Manager is located on `172.16.95.115`, the 
-`dice_deploy/local_settings.py` should then contain the following line:
-
-```ruby
-CFY_MANAGER_URL = "172.16.95.115"
-```
-
-Next, we run the web application and the web service from the VM:
-
-```bash
-python manage.py runserver 0.0.0.0:8080
-```
-Now the web GUI is available at `localhost:7080` from your host machine.
-Default username is `root` with password `root`. Navigate to `/admin` 
-page to add new users. Direct access to REST API is given at `/docs`.
-Visualization of your asynchronous tasks is available at `localhost:8055`.
-
 ## DICE deployment service configuration
 
 The TOSCA blueprints can define a list of parameters called
-[inputs](http://docs.getcloudify.org/3.3.1/blueprints/spec-inputs/). In DICE
+[inputs][cfy-spec-inputs]. In DICE
 technology librariy, we use the inputs to provide elements related to the
 environment or the platform in which the application is being deployed.
 Considering that this configuration is relatively static for each instance
@@ -249,17 +193,28 @@ The OpenStack inputs consist of the following information:
   at least 4 GB of RAM.
 
 The UUIDs for images and flavours can be obtained using the `nova` client. See
-[this document](https://github.com/dice-project/DICE-Deployment-Service/blob/master/doc/Cloudify-3.3.1-OpenStack.mdCloudify-3.3.1-OpenStack.md#preparing-inputs) to get
+[this document](https://github.com/dice-project/DICE-Deployment-Service/blob/master/doc/Cloudify-3.3.1-OpenStack.md#preparing-inputs) to get
 examples of the client usage.
 
+To prepare the inputs, open a text file named `openstack-inputs.yaml` with
+contents like in the following example:
+
+```json
+[
+    {"key": "agent_user",       "value": "ubuntu",                               "description": "Agent user"},
+    {"key": "small_image_id",   "value": "36dbc4e8-81dd-49f5-9e43-f44a179a64ea", "description": "Small image id"},
+    {"key": "small_flavor_id",  "value": "070005dc-9bd5-4c0c-b2c6-88f81a7b7239", "description": "Small flavour id"},
+    {"key": "medium_image_id",  "value": "36dbc4e8-81dd-49f5-9e43-f44a179a64ea", "description": "Medium image id"},
+    {"key": "medium_flavor_id", "value": "45170672-5608-473e-af9c-9097510472d6", "description": "Medium flavour id"},
+    {"key": "large_image_id",   "value": "36dbc4e8-81dd-49f5-9e43-f44a179a64ea", "description": "Large image id"},
+    {"key": "large_flavor_id",  "value": "1bd34fe1-57b3-4937-bf60-5edd35382b78", "description": "Large flavour id"}
+]
+```
+
+Then submit the inputs to the deployment service:
+
 ```bash
-dice-deploy-cli input-add agent_user "ubuntu" "Agent user"
-dice-deploy-cli input-add small_image_id "36dbc4e8-81dd-49f5-9e43-f44a179a64ea" "Small image id"
-dice-deploy-cli input-add small_flavor_id "070005dc-9bd5-4c0c-b2c6-88f81a7b7239" "Small flavour id"
-dice-deploy-cli input-add medium_image_id "36dbc4e8-81dd-49f5-9e43-f44a179a64ea" "Medium image id"
-dice-deploy-cli input-add medium_flavor_id "45170672-5608-473e-af9c-9097510472d6" "Medium flavour id"
-dice-deploy-cli input-add large_image_id "36dbc4e8-81dd-49f5-9e43-f44a179a64ea" "Large image id"
-dice-deploy-cli input-add large_flavor_id "1bd34fe1-57b3-4937-bf60-5edd35382b78" "Large flavour id"
+$ dice-deploy-cli set-inputs openstack-inputs.yaml
 ```
 
 ### FCO inputs
@@ -317,24 +272,26 @@ inputs:
  inputs. Before calling them, replace the values in the example with the
  appropriate ones for your environment:
 
- ```bash
-dice-deploy-cli input-add agent_user ubuntu "Agent user"
-dice-deploy-cli input-add small_image_id 87978c6d-5ceb-39b2-8e8b-935503ad0307 "Small image id"
-dice-deploy-cli input-add small_server_type "2 GB / 1 CPU" "Small server type"
-dice-deploy-cli input-add small_disk "30Gb Storage" "Small disk"
-dice-deploy-cli input-add medium_image_id 87978c6d-5ceb-39b2-8e8b-935503ad0307 v
-dice-deploy-cli input-add medium_server_type "2 GB / 1 CPU" "Medium server type"
-dice-deploy-cli input-add medium_disk "30Gb Storage" "Medium disk"
-dice-deploy-cli input-add large_image_id 87978c6d-5ceb-39b2-8e8b-935503ad0307 Large image
-dice-deploy-cli input-add large_server_type "2 GB / 1 CPU" "Large server type"
-dice-deploy-cli input-add large_disk "30Gb Storage" "Large disk"
-dice-deploy-cli input-add username 089e2a3a-5ae9-34e4-b03c-c694268acf1c "FCO username"
-dice-deploy-cli input-add password 'p@ssword' "FCO password"
-dice-deploy-cli input-add customer e50bfd1b-253a-3290-85ff-95e218398b7e "FCO customer"
-dice-deploy-cli input-add service_url "https://cp.diceproject.flexiant.net" "Service URL"
-dice-deploy-cli input-add agent_key 288f0541-9921-37a8-a07b-bb47eb27dc10 "Agent key"
-dice-deploy-cli input-add vdc 9799fe42-02ef-3929-88d4-c993a02cbe1d "FCO VDC"
-dice-deploy-cli input-add network 5264edab-8d29-329d-b4f9-5f8ca17cff78 "FCO network"
+ ```json
+[
+    {"key": "agent_user",         "value": "ubuntu",                               "description": "Agent user"},
+    {"key": "small_image_id",     "value": "87978c6d-5ceb-39b2-8e8b-935503ad0307", "description": "Small image id"},
+    {"key": "small_server_type",  "value": "2 GB / 1 CPU",                         "description": "Small server type"},
+    {"key": "small_disk",         "value": "30Gb Storage",                         "description": "Small disk"},
+    {"key": "medium_image_id",    "value": "87978c6d-5ceb-39b2-8e8b-935503ad0307", "description": "Medium image id"},
+    {"key": "medium_server_type", "value": "2 GB / 1 CPU",                         "description": "Medium server type"},
+    {"key": "medium_disk",        "value": "30Gb Storage",                         "description": "Medium disk"},
+    {"key": "large_image_id",     "value": "87978c6d-5ceb-39b2-8e8b-935503ad0307", "description": "Large image id"},
+    {"key": "large_server_type",  "value": "2 GB / 1 CPU",                         "description": "Large server type"},
+    {"key": "large_disk",         "value": "30Gb Storage",                         "description": "Large disk"},
+    {"key": "username",           "value": "089e2a3a-5ae9-34e4-b03c-c694268acf1c", "description": "FCO username"},
+    {"key": "password",           "value": "p@ssword",                             "description": "FCO password"},
+    {"key": "customer",           "value": "e50bfd1b-253a-3290-85ff-95e218398b7e", "description": "FCO customer"},
+    {"key": "service_url",        "value": "https://cp.diceproject.flexiant.net",  "description": "Service URL"},
+    {"key": "agent_key",          "value": "288f0541-9921-37a8-a07b-bb47eb27dc10", "description": "Agent key"},
+    {"key": "vdc",                "value": "9799fe42-02ef-3929-88d4-c993a02cbe1d", "description": "FCO VDC"},
+    {"key": "network",            "value": "5264edab-8d29-329d-b4f9-5f8ca17cff78", "description": "FCO network"}
+]
 ```
 
 ## Container management
@@ -351,7 +308,7 @@ In our example, we named the container "Fraud detection master", imagining that
 we are developing a fraud detection application, and this container will be used
 by the Continuous Integration to validate the master branch of the development.
 
-![Added a new container](https://github.com/dice-project/DICE-Deployment-Service/blob/master/doc/images/DICEDeploymentServiceGUIAddContainer.png)
+![Added a new container](https://github.com/dice-project/DICE-Deployment-Service/raw/master/doc/images/DICEDeploymentServiceGUIAddContainer.png)
 
 Each container is identified by a UUID. In the image above, the UUID is circled
 in red: `62e8ffa3-4f2c-426e-bcd7-4ce54c572305`. Provide this UUID to the
@@ -372,24 +329,32 @@ In this case we receive the UUID of the newly created container in the console.
 ## Testing installation
 
 In order to make sure everything works as expected, there are a few test
-blueprints provided in [examples](https://github.com/dice-project/DICE-Deployment-Service/blob/master/example/) folder that should be uploaded
+blueprints provided in [examples](https://github.com/dice-project/DICE-Deployment-Service/blob/master/doc/../example/) folder that should be uploaded
 to some container on freshly installed service.
 
 First blueprint that should be uploaded is
-[test-setup.yaml](https://github.com/dice-project/DICE-Deployment-Service/blob/master/example/test-setup.yaml). This blueprint does not use any
+[test-setup.yaml](https://github.com/dice-project/DICE-Deployment-Service/blob/master/doc/../example/test-setup.yaml). This blueprint does not use any
 external dependencies and creates no physical nodes (virtual machines, etc.).
 This makes it perfect for testing if all of the pieces are properly wired
 together. If the test succeeds, container in UI should look something like the
 screenshot below.
 
-![Deployed test blueprint](https://github.com/dice-project/DICE-Deployment-Service/blob/master/doc/images/dice-deployment-service-tester.png)
+![Deployed test blueprint](https://github.com/dice-project/DICE-Deployment-Service/raw/master/doc/images/dice-deployment-service-tester.png)
 
 Second blueprint that should be uploaded is one of the
 `test-server-<platform>.yaml`, depending on the platform where service is
 installed. This blueprint will create a single virtual machine and install
 demo web server that serves static file onto it.
 
-![deployed server test](https://github.com/dice-project/DICE-Deployment-Service/blob/master/doc/images/dice-deployment-service-server-tester.png)
+![deployed server test](https://github.com/dice-project/DICE-Deployment-Service/raw/master/doc/images/dice-deployment-service-server-tester.png)
 
 If all of the tests finished, deployment service is set up correctly and ready
 for real work.
+
+
+[cfy-spec-inputs]: http://docs.getcloudify.org/3.3.1/blueprints/spec-inputs/
+[Prerequisites-wiki]: https://github.com/dice-project/DICE-Deployment-Service/wiki/Prerequisites
+[Installation-wiki]: https://github.com/dice-project/DICE-Deployment-Service/wiki/Installation
+[Getting-Started-wiki]: https://github.com/dice-project/DICE-Deployment-Service/wiki/Getting-Started
+[Links-and-References-wiki]: https://github.com/dice-project/DICE-Deployment-Service/wiki/Links-and-References
+[Changelog-wiki]: https://github.com/dice-project/DICE-Deployment-Service/wiki/Changelog

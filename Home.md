@@ -1,3 +1,4 @@
+
 ## Introduction
 
 The DICE deployment service is a web service and a set of tools, which provide
@@ -34,7 +35,28 @@ for managing deployments. It requires a running [Cloudify]
 manager as a back-end to perform the actual orchestration work.
 
 The work is a part of the [DICE]
-project results. 
+project results. In February 2016, we had the tools' initial release. We
+accompanied it with the
+[D5.1 DICE delivery tools - initial version][D5.1]
+project deliverable, which provides the motivation for the tools and further
+details.
+
+## Documentation
+
+* [Prerequisites][Prerequisites-wiki] provides prerequisites and requirements
+  for installing the DICE deployment service.
+* [Installation and Administrator guide][Installation-wiki] provides
+  instructions on installation of the DICE deployment service.
+* [User guide][Getting-Started-wiki] contains instructions for the DICE deployment
+  service's end users (developers, etc.)
+* [Notes for developers](https://github.com/dice-project/DICE-Deployment-Service/blob/master/doc/DevNotes.md) provide instructions and notes about
+  development and testing of the DICE ceployment service.
+
+## Acknowledgement
+
+This project has received funding from the European Union’s
+[Horizon 2020] research and
+innovation programme under grant agreement No. 644869.
 
 ![European Union](https://github.com/dice-project/DICE-Deployment-Service/raw/master/doc/images/EUFlag.png)
 
@@ -44,3 +66,8 @@ project results.
 [DICE technology library]: https://github.com/dice-project/DICE-Deployment-Cloudify
 [D5.1]: http://wp.doc.ic.ac.uk/dice-h2020/wp-content/uploads/sites/75/2016/02/D5.1_DICE-delivery-tools-Initial-version.pdf
 [Horizon 2020]: http://ec.europa.eu/programmes/horizon2020/
+[Prerequisites-wiki]: https://github.com/dice-project/DICE-Deployment-Service/wiki/Prerequisites
+[Installation-wiki]: https://github.com/dice-project/DICE-Deployment-Service/wiki/Installation
+[Getting-Started-wiki]: https://github.com/dice-project/DICE-Deployment-Service/wiki/Getting-Started
+[Links-and-References-wiki]: https://github.com/dice-project/DICE-Deployment-Service/wiki/Links-and-References
+[Changelog-wiki]: https://github.com/dice-project/DICE-Deployment-Service/wiki/Changelog
