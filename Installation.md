@@ -77,7 +77,7 @@ to the repository's root directory and fill in the parameters, e.g., for
 OpenStack:
 
 ```bash
-$ cd DICE-deployment-service
+$ cd DICE-Deployment-service
 $ cp install/inputs-openstack-example.yaml inputs-openstack.yaml
 $ nano inputs-openstack.yaml
 ```
