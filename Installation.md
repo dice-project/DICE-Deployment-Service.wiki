@@ -4,6 +4,7 @@ Table of Contents:
 1. [Prerequisites](#prerequisites)
 1. [Cloudify command line tool installation](#cloudify-command-line-tool-installation)
 1. [DICE Deployment service installation](#dice-deployment-service-installation)
+1. [DICE deployment command line client configuration](#dice-deployment-command-line-client-configuration)
 1. [DICE deployment service configuration](#dice-deployment-service-configuration)
     1. [General inputs](#general-inputs)
     1. [Platform inputs](#platform-inputs)
@@ -21,14 +22,14 @@ working Cloudify Manager. We need the following pieces of information about
 manager:
 
  1. manager's IP address (`CFY_ADDRESS`),
- 2. manager's port (`CFY_PORT`),
+ 2. manager's port (`CFY_PORT`), normally 443 for HTTPS or 80 for HTTP,
  3. manager's username and password (`CFY_USERNAME`, `CFY_PASSWORD`) and
  4. manager's certificate (`CFY_CERT`).
 
 Alternatively, we can also install our own Cloudify Manager. Detailed
 instructions on how to do that are available for:
 
-* [OpenStack](https://github.com/dice-project/DICE-Deployment-Service/blob/master/doc/Cloudify-OpenStack.md)
+* [OpenStack](https://github.com/dice-project/DICE-Deployment-Service/blob/master/doc/Cloudify.md)
 * [Amazon EC2](https://github.com/dice-project/DICE-Deployment-Service/blob/master/doc/Cloudify-Amazon.md)
 * [FCO](https://github.com/dice-project/DICE-Deployment-Service/blob/master/doc/Cloudify-FCO.md)
 
@@ -105,6 +106,20 @@ Now we must open this file, follow the comments, which explain the meaning of
 each property, replace the generic values with the actual ones, and save the
 inputs file.
 
+Please pay special attention to the parameter `cfy_manager_cacert`, because it
+requires that the file referenced by the parameter is placed in the `install/`
+folder. If you have previously bootstrapped the Cloudify Manager, then you
+can copy the certificate created in that process, e.g.:
+
+    $ cp ~/cfy-manager/cloudify-manager-blueprints/resources/ssl/server.crt \
+        install/cfy.crt
+
+If Cloudify Manager bootstrap files are not available any longer, download it
+directly from the server:
+
+    $ openssl s_client -connect $CFY_ADDRESS:$CFY_PORT < /dev/null 2> /dev/null \
+        | openssl x509 -out install/cfy.crt
+
 All that is left now is to start the installation.
 
     $ ./up.sh inputs.yaml
@@ -118,6 +133,10 @@ longer than the preconfigured time, use `cfy` to learn the outputs:
      - "http_endpoint":
       *  Description: Web server external endpoint
       *  Value: https://10.10.20.35
+
+Let us store the newly created address in an environment variable:
+
+    $ export DDS_ADDRESS=10.10.20.35
 
 Now the RESTful interface is running and the Web interface is available. We
 can visit the address listed above with our browser and we should be greeted
@@ -139,10 +158,11 @@ tool, e.g.:
 Now we must configure the service.
 
 
-## DICE deployment service configuration
+## DICE deployment command line client configuration
 
-DICE deployment service is managed using command line tool `dice-deploy-cli`
-that is available in `tools` subfolder. Complete usage instructions are
+DICE deployment service is managed and used through RESTful interface calls.
+The command line tool `dice-deploy-cli` uses these interfaces
+and is available in `tools` subfolder. Complete usage instructions are
 available in [user guide](https://github.com/dice-project/DICE-Deployment-Service/blob/master/doc/UserGuide.md#command-line-tool-action-reference),
 but for the sake of completeness, we will describe the commands that we need
 in this document also.
@@ -151,7 +171,7 @@ First thing we need to do is obtain server certificate. We can use web browser
 for this (export certificate that server identified itself with) or do some
 command line magic (replace IP with your own in the next command):
 
-    $ openssl s_client -showcerts -connect 10.10.20.35:443 < /dev/null \
+    $ openssl s_client -showcerts -connect $DDS_ADDRESS:443 < /dev/null \
         | openssl x509 -out dds.crt
 
 Server certificate has been placed in `dds.crt` file and can be inspected by
@@ -160,17 +180,21 @@ executing
     $ openssl x509 -in dds.crt -text -noout
 
 Now that we have server certificate available, we can configure the tool. This
-is done by executing next sequence of commands (replace `user` and `pass` with
-credentials for super user, set in inputs file):
+is done by executing next sequence of commands (replace or set `$DDS_USERNAME`
+and `$DDS_PASSWORD` with DICE Deployment Service credentials for super user,
+set in inputs file for superuser_username` and `superuser_password`,
+respectively):
 
     $ tools/dice-deploy-cli cacert dds.crt
     [INFO] - Settings server certificate
     [INFO] - Server certificate set successfully
-    $ tools/dice-deploy-cli use https://10.10.43.120
+
+    $ tools/dice-deploy-cli use https://$DDS_ADDRESS
     [INFO] - Trying to set DICE Deployment Service URL
     [INFO] - Checking DICE Deployment Service URL
     [INFO] - URL set successfully
-    $ tools/dice-deploy-cli authenticate user pass
+
+    $ tools/dice-deploy-cli authenticate $DDS_USERNAME $DDS_PASSWORD
     [INFO] - Checking DICE Deployment Service URL
     [INFO] - Authenticating
     [INFO] - Authorization succeeded
@@ -178,6 +202,9 @@ credentials for super user, set in inputs file):
 If anything went wrong, tool will inform us about the error. To get even more
 details, we can also consult log file `.dds.log`. And this concludes tool
 configuration. Now we need to set server's inputs.
+
+
+## DICE deployment service configuration
 
 The TOSCA blueprints can define a list of parameters called
 [inputs][cfy-spec-inputs]. In DICE technology library, we use the inputs to
