@@ -8,11 +8,13 @@ Table of Contents:
         1. [FCO](#fco)
     1. [Cloudify Manager](#cloudify-manager)
 1. [Cloudify command line tool installation](#cloudify-command-line-tool-installation)
+        1. [Configuring cfy tool](#configuring-cfy-tool)
 1. [DICE Deployment service installation](#dice-deployment-service-installation)
     1. [Preparing working environment](#preparing-working-environment)
     1. [Configuring the installation](#configuring-the-installation)
     1. [Running the installation](#running-the-installation)
 1. [DICE deployment command line client configuration](#dice-deployment-command-line-client-configuration)
+1. [(Optional) Installing DICE Monitoring Platform](#optional-installing-dice-monitoring-platform)
 1. [DICE deployment service configuration](#dice-deployment-service-configuration)
     1. [General inputs](#general-inputs)
     1. [Platform inputs](#platform-inputs)
@@ -206,9 +208,9 @@ If this certificate is not available, download it directly from the server:
 **New Cloudify Manager installation**: the steps depend on the infrastructure
 where we want to install the Cloudify Manager:
 
-* [OpenStack](https://github.com/dice-project/DICE-Deployment-Service/blob/develop/doc/Cloudify.md)
-* [Amazon EC2](https://github.com/dice-project/DICE-Deployment-Service/blob/develop/doc/Cloudify.md)
-* [FCO](https://github.com/dice-project/DICE-Deployment-Service/blob/develop/doc/Cloudify.md)
+* [OpenStack](https://github.com/dice-project/DICE-Deployment-Service/blob/master/doc/Cloudify.md)
+* [Amazon EC2](https://github.com/dice-project/DICE-Deployment-Service/blob/master/doc/Cloudify.md)
+* [FCO](https://github.com/dice-project/DICE-Deployment-Service/blob/master/doc/Cloudify.md)
 
 ## Cloudify command line tool installation
 
@@ -307,26 +309,26 @@ Next, we must prepare the parameters in the respective inputs file. Copy the
 configuration file template for your platform into the working directory and
 edit it. E.g., for Amazon EC2, use the the following command:
 
-    $ cp install/aws-dds-config.sh dds-config.sh
+    $ cp install/aws-dds-config.inc.sh dds-config.inc.sh
 
-For FCO, copy `install/fco-dds-config.sh` and for OpenStack
-`install/openstack-dds-config.sh`.
+For FCO, copy `install/fco-dds-config.inc.sh` and for OpenStack
+`install/openstack-dds-config.inc.sh`.
 
 Now open the copy for editing:
 
-    $ $EDITOR dds-config.sh
+    $ $EDITOR dds-config.inc.sh
 
 Carefully examine all the variables and update them with the valid values that
 apply to your test bed.
 
 Next, source the configuration by running:
 
-    $ . dds-config.sh
+    $ . dds-config.inc.sh
 
 ### Running the installation
 
 To start the installation, choose a name for the deployment (or leave the
-default name `dice_deploy`) and run the installation script for your platform:
+default name `dice_deploy`) and run the installation script:
 
     $ install/install-dds.sh dice_deploy
     Creating deployment inputs for DICE Deployment Service
@@ -367,7 +369,7 @@ can visit the address listed above with our browser and we should be greeted
 by a login form. Use the Admin username and password that are also listed above
 to log in.
 
-![DICE deployment service GUI login prompt](https://github.com/dice-project/DICE-Deployment-Service/raw/develop/doc/images/DICEDeploymentServiceGUILogin.png)
+![DICE deployment service GUI login prompt](https://github.com/dice-project/DICE-Deployment-Service/raw/master/doc/images/DICEDeploymentServiceGUILogin.png)
 
 Next, we will configure the DICE Deployment Service instance with the inputs
 that the service will include with the deployment. We will do that using the
@@ -379,7 +381,7 @@ command line client.
 DICE deployment service is managed and used through RESTful interface calls.
 The command line tool `dice-deploy-cli` uses these interfaces
 and is available in `tools` subfolder. Complete usage instructions are
-available in [user guide](https://github.com/dice-project/DICE-Deployment-Service/blob/develop/doc/UserGuide.md#command-line-tool-action-reference),
+available in [user guide](https://github.com/dice-project/DICE-Deployment-Service/blob/master/doc/UserGuide.md#command-line-tool-action-reference),
 but for the sake of completeness, we will describe the commands that we need
 in this document also.
 
@@ -421,6 +423,77 @@ If anything went wrong, tool will inform us about the error. To get even more
 details, we can also consult log file `.dds.log`. And this concludes tool
 configuration. Now we need to set server's inputs.
 
+## (Optional) Installing DICE Monitoring Platform
+
+The [DICE Monitoring Platform] is a service that can complement the
+functionality of the deployment service. It oversees the runtime of the deployed
+applications, monitoring their performance and other metrics. The DICE
+Deployment Service arranges proper registrations and deregistrations of the
+applications with the DICE Monitoring Platform.
+
+First, obtain the DICE Monitoring Platform's source code:
+
+    $ mkdir -p ~/dmon && cd ~/dmon
+    $ git clone --depth 1 --branch master \
+        https://github.com/dice-project/DICE-Monitoring.git
+    $ cd DICE-Monitoring/bootstrap
+
+Ensure that the Cloudify command line tool is properly configured:
+
+    $ . ~/cfy-manager/cloudify.inc.sh
+    $ cfy init
+    $ cfy use -t CFY_ADDRESS --port 443
+
+Edit to update the DICE Monitoring Platform configuration and source the result:
+
+    $ $EDITOR config.inc.sh
+    $ . config.inc.sh
+
+Install an instance of the DICE Monitoring Platform:
+
+    $ ./install-dmon.sh dmon
+    Creating deployment inputs for DICE Monitoring Service
+    Running installation
+    Publishing blueprint
+    Uploading blueprint blueprint.yaml...
+    Blueprint uploaded. The blueprint's id is dmon
+    Creating deploy
+    Processing inputs source: inputs.yaml
+    Creating new deployment from blueprint dmon...
+    Deployment created. The deployment's id is dmon
+    Starting execution
+    Executing workflow install on deployment dmon [timeout=900 seconds]
+    Deployment environment creation is in progress...
+    [...]
+    Finished executing workflow install on deployment dmon
+    Outputs:
+    Retrieving outputs for deployment dmon...
+     - "kibana_url":
+         Description: Address of the Kibana web interface
+         Value: http://10.10.43.194:5601
+     - "dmon_address":
+         Description: Internal address of the DICE Monitoring services host
+         Value: 10.50.51.8
+
+    Obtaining outputs
+    Creating DICE Deployment Service's runtime inputs - the DMon values
+
+    -----------------------------------------------------------------------------
+    SUMMARY:
+      Kibana URL: http://10.10.43.194:5601
+      Private DMon address: 10.50.51.8
+    -----------------------------------------------------------------------------
+
+We can now visit the displayed Kibana URL with our browser. The script also
+created `dmon_inputs.json`, which we need to merge with the DICE Deployment
+Service's `dds_inputs.json` file:
+
+    $ cd ~/dds/DICE-Deployment-Service
+    $ mv dds_inputs.json dds_inputs_original.json
+    $ tools/merge-inputs.sh ~/dmon/DICE-Monitoring/bootstrap/dmon_inputs.json \
+        dds_inputs_original.json dds_inputs.json
+
+[DICE Monitoring Platform]: https://github.com/dice-project/DICE-Monitoring/wiki
 
 ## DICE deployment service configuration
 
@@ -527,7 +600,7 @@ named the container "Fraud detection master", imagining that we are developing
 a fraud detection application, and this container will be used by the
 Continuous Integration to validate the master branch of the development.
 
-![Added a new container](https://github.com/dice-project/DICE-Deployment-Service/raw/develop/doc/images/DICEDeploymentServiceGUIAddContainer.png)
+![Added a new container](https://github.com/dice-project/DICE-Deployment-Service/raw/master/doc/images/DICEDeploymentServiceGUIAddContainer.png)
 
 Each container is identified by a UUID. In the image above, the UUID is
 circled in red: `0d6bd448-e9bd-42a3-a7b6-45a763293367`. Provide this UUID to
@@ -548,24 +621,24 @@ In this case we receive the UUID of the newly created container in the console.
 ## Testing installation
 
 In order to make sure everything works as expected, there are a few test
-blueprints provided in [examples](https://github.com/dice-project/DICE-Deployment-Service/blob/develop/doc/../example/) folder that should be uploaded
+blueprints provided in [examples](https://github.com/dice-project/DICE-Deployment-Service/blob/master/doc/../example/) folder that should be uploaded
 to some container on freshly installed service.
 
 First blueprint that should be uploaded is
-[test-setup.yaml](https://github.com/dice-project/DICE-Deployment-Service/blob/develop/doc/../example/test-setup.yaml). This blueprint does not use any
+[test-setup.yaml](https://github.com/dice-project/DICE-Deployment-Service/blob/master/doc/../example/test-setup.yaml). This blueprint does not use any
 external dependencies and creates no physical nodes (virtual machines, etc.).
 This makes it perfect for testing if all of the pieces are properly wired
 together. If the test succeeds, container in UI should look something like the
 screenshot below.
 
-![Deployed test blueprint](https://github.com/dice-project/DICE-Deployment-Service/raw/develop/doc/images/dice-deployment-service-tester.png)
+![Deployed test blueprint](https://github.com/dice-project/DICE-Deployment-Service/raw/master/doc/images/dice-deployment-service-tester.png)
 
 Second blueprint that should be uploaded is one of the
 `test-server-<platform>.yaml`, depending on the platform where service is
 installed. This blueprint will create a single virtual machine and install
 demo web server that serves static file onto it.
 
-![deployed server test](https://github.com/dice-project/DICE-Deployment-Service/raw/develop/doc/images/dice-deployment-service-server-tester.png)
+![deployed server test](https://github.com/dice-project/DICE-Deployment-Service/raw/master/doc/images/dice-deployment-service-server-tester.png)
 
 If all of the tests finished, deployment service is set up correctly and ready
 for real work.
@@ -589,7 +662,7 @@ information.
 [Links-and-References-wiki]: https://github.com/dice-project/DICE-Deployment-Service/wiki/Links-and-References
 [Changelog-wiki]: https://github.com/dice-project/DICE-Deployment-Service/wiki/Changelog
 [dmon-docs]: https://github.com/dice-project/DICE-Knowledge-Repository/wiki/DICE-Knowledge-Repository#monitoring
-[blue-monitored]: https://github.com/dice-project/DICE-Deployment-Examples/blob/develop/storm/storm-monitored.yaml
+[blue-monitored]: https://github.com/dice-project/DICE-Deployment-Examples/blob/master/storm/storm-monitored.yaml
 
 
 ## Removing the service
